@@ -22,7 +22,7 @@ header h1{margin:0;font-size:17px}
 header div{font-size:12px;opacity:.85}
 main{padding:12px 16px;max-width:720px;margin:0 auto}
 nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:6}
-nav button{flex:1;border:0;background:none;color:var(--mut);padding:8px 1px;font-size:10px}
+nav button{flex:1;min-width:0;border:0;background:none;color:var(--mut);padding:8px 0;font-size:9.5px;letter-spacing:-.2px;white-space:nowrap;overflow:hidden}
 nav button span{display:block;font-size:20px}
 nav button.on{color:var(--pri);font-weight:600}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin:10px 0}
@@ -81,6 +81,21 @@ h3{margin:18px 0 4px;font-size:15px}
 .care>span{flex:1}.care .btn{margin:0;padding:6px 12px}
 .st-due{color:var(--bad);font-weight:600}.st-soon{color:var(--warn);font-weight:600}.st-ok{color:var(--ok)}
 .win{border-left:3px solid var(--pri);padding:4px 8px;margin:6px 0;font-size:13.5px}
+.addrow{display:flex;gap:6px}.addrow input{margin:0;flex:1;min-width:0}.addrow .btn{margin:0;white-space:nowrap}
+.ck{width:28px;height:28px;border-radius:50%;border:2px solid var(--pri);background:none;flex:none;padding:0}
+.tri{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.tri .btn{margin:0;padding:11px 2px;font-weight:600}
+.btn.g{color:var(--ok);border-color:var(--ok)}.btn.p{color:var(--pri);border-color:var(--pri)}
+.mrow{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:4px 0}.mrow>:last-child{white-space:nowrap;text-align:right}
+.pos{color:var(--ok)}.neg{color:var(--bad)}
+.bar.inc>i{background:var(--ok)}.bar.exp>i{background:var(--warn)}.bar.over>i{background:var(--bad)}
+.cats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:4px}
+.cat{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:6px 2px 4px;font-size:20px;line-height:1.2;min-width:0}
+.cat small{display:block;font-size:10px;line-height:1.15;height:23px;overflow:hidden;color:var(--mut)}
+.cat.on{background:var(--pri2);border-color:var(--pri)}.cat.on small{color:var(--ink);font-weight:600}
+input.amt{font-size:24px;font-weight:700;text-align:right}
+.cbar{padding:5px 0;cursor:pointer}
+.crow{display:flex;gap:6px}.crow .ci{width:56px;flex:none;text-align:center}
+.lg{display:flex;gap:14px;font-size:12px;color:var(--mut);margin-top:4px}.lg i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px}
 #syn{font-size:11px;opacity:.8}
 .bar{height:8px;background:var(--line);border-radius:99px;overflow:hidden;margin-top:6px}.bar>i{display:block;height:100%;background:var(--pri);border-radius:99px}
 details{margin-top:8px;font-size:13px}details summary{color:var(--pri);font-weight:600;cursor:pointer}details ol{padding-left:20px;margin:6px 0}details li{margin:4px 0}
@@ -132,6 +147,7 @@ code{background:var(--pri2);padding:1px 5px;border-radius:5px}
  <button data-t="today" onclick="go('today')"><span>✅</span>Сегодня</button>
  <button data-t="table" onclick="go('table')"><span>📋</span>Таблица</button>
  <button data-t="prog" onclick="go('prog')"><span>📈</span>Прогресс</button>
+ <button data-t="money" onclick="go('money')"><span>💰</span>Деньги</button>
  <button data-t="plants" onclick="go('plants')"><span>🌸</span>Цветы</button>
  <button data-t="fam" onclick="go('fam')"><span>👨‍👩‍👧</span>Семья</button>
  <button data-t="set" onclick="go('set')"><span>⚙️</span>Настройки</button>
@@ -139,7 +155,7 @@ code{background:var(--pri2);padding:1px 5px;border-radius:5px}
 <div id="sheet"></div>
 <div id="print"></div>
 <script>
-const APPV='1.1';
+const APPV='1.2';
 const KEY='family40_v1';
 const uid=()=>Math.random().toString(36).slice(2,10);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -151,6 +167,9 @@ const fmtD=s=>pd(s).toLocaleDateString('ru-RU',{weekday:'short',day:'numeric',mo
 const fmtS=s=>{const d=pd(s);return String(d.getDate()).padStart(2,'0')+'.'+String(d.getMonth()+1).padStart(2,'0')};
 const fmtL=s=>pd(s).toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'});
 
+const defFin=()=>({save:10,debt:0,cur:'сум',
+ exp:[{id:'food',name:'Продукты',icon:'🛒'},{id:'home',name:'Дом и коммуналка',icon:'🏠'},{id:'trans',name:'Транспорт',icon:'🚗'},{id:'kids',name:'Дети',icon:'👧'},{id:'health',name:'Здоровье',icon:'💊'},{id:'cloth',name:'Одежда',icon:'👕'},{id:'net',name:'Связь и интернет',icon:'📱'},{id:'edu',name:'Образование',icon:'📚'},{id:'gift',name:'Родные и подарки',icon:'🎁'},{id:'sadaqa',name:'Садака',icon:'🤲'},{id:'fun',name:'Отдых и кафе',icon:'☕'},{id:'debt',name:'Возврат долгов',icon:'💳',debt:true},{id:'other',name:'Прочее',icon:'📦'}],
+ inc:[{id:'salary',name:'Зарплата',icon:'💼'},{id:'biz',name:'Бизнес',icon:'🏢'},{id:'side',name:'Подработка',icon:'🛠'},{id:'igift',name:'Подарки',icon:'🎁'},{id:'iother',name:'Прочее',icon:'➕'}]});
 function def(){const a='husband',b='wife';return{
  members:[{id:a,last:'',first:'Муж',middle:'',birth:'',phone:'',role:'Муж',note:''},{id:b,last:'',first:'Жена',middle:'',birth:'',phone:'',role:'Жена',note:''}],
  relatives:[],
@@ -165,8 +184,8 @@ function def(){const a='husband',b='wife';return{
   {id:'firm',name:'Развитие своей фирмы',short:'Фирма',icon:'💼',type:'weekly',target:5,members:[a]},
   {id:'skill',name:'Навыки на основной работе',short:'Навыки',icon:'🎯',type:'weekly',target:5,members:[a]}
  ],
- log:{},plants:[],notes:{},goals:[],books:[],arch:[],ts:{}}}
-const fixS=x=>{x.plants??=[];x.notes??={};x.relatives??=[];x.habits??=[];x.log??={};x.goals??=[];x.books??=[];x.arch??=[];x.ts??={};return x};
+ log:{},plants:[],notes:{},goals:[],books:[],arch:[],shop:[],txs:[],fin:defFin(),ts:{}}}
+const fixS=x=>{x.plants??=[];x.notes??={};x.relatives??=[];x.habits??=[];x.log??={};x.goals??=[];x.books??=[];x.arch??=[];x.ts??={};x.shop??=[];x.txs??=[];const f=defFin();x.fin??=f;for(const k in f)x.fin[k]??=f[k];return x};
 function load(){try{const x=JSON.parse(localStorage.getItem(KEY));if(x&&x.members)return fixS(x)}catch(e){}return def()}
 
 /* Мысль дня: 20 аятов и хадисов + 20 практических советов, чередуются — по одной на каждый день */
@@ -243,15 +262,16 @@ function suggest(h){if(!S.relatives.length)return null;return[...S.relatives].so
    Каждое изменение помечается временем по ключу (день участника, цветок, цель…).
    При синхронизации по каждому ключу побеждает более свежая версия, поэтому
    отметки мужа и жены, сделанные на разных телефонах, не затирают друг друга. */
-const ARR={member:'members',rel:'relatives',habit:'habits',plant:'plants',goal:'goals',book:'books',arc:'arch'};
+const ARR={member:'members',rel:'relatives',habit:'habits',plant:'plants',goal:'goals',book:'books',arc:'arch',shop:'shop',tx:'txs'};
 const touch=k=>{S.ts[k]=Date.now()};
-function allKeys(st){const k=['ch'];for(const m in st.log||{})for(const d in st.log[m])k.push(`log|${m}|${d}`);for(const m in st.notes||{})for(const d in st.notes[m])k.push(`note|${m}|${d}`);for(const t in ARR)for(const x of st[ARR[t]]||[])k.push(`${t}|${x.id}`);return k}
+function allKeys(st){const k=['ch','fin'];for(const m in st.log||{})for(const d in st.log[m])k.push(`log|${m}|${d}`);for(const m in st.notes||{})for(const d in st.notes[m])k.push(`note|${m}|${d}`);for(const t in ARR)for(const x of st[ARR[t]]||[])k.push(`${t}|${x.id}`);return k}
 function stampAll(st,t){st.ts??={};for(const k of allKeys(st))if(!st.ts[k])st.ts[k]=t}
 stampAll(S,1);
-function kGet(st,k){const[t,a,b]=k.split('|');if(t==='log')return st.log?.[a]?.[b];if(t==='note')return st.notes?.[a]?.[b];if(t==='ch')return st.ch;return(st[ARR[t]]||[]).find(x=>x.id===a)}
+function kGet(st,k){const[t,a,b]=k.split('|');if(t==='log')return st.log?.[a]?.[b];if(t==='note')return st.notes?.[a]?.[b];if(t==='ch')return st.ch;if(t==='fin')return st.fin;return(st[ARR[t]]||[]).find(x=>x.id===a)}
 function kPut(st,k,v){const[t,a,b]=k.split('|');if(v!==undefined)v=JSON.parse(JSON.stringify(v));
  if(t==='log'||t==='note'){const o=t==='log'?(st.log??={}):(st.notes??={});if(v===undefined){if(o[a])delete o[a][b]}else(o[a]??={})[b]=v;return}
  if(t==='ch'){if(v)st.ch=v;return}
+ if(t==='fin'){if(v)st.fin=v;return}
  if(!ARR[t])return;
  const arr=st[ARR[t]]??=[],i=arr.findIndex(x=>x.id===a);if(v===undefined){if(i>=0)arr.splice(i,1)}else if(i>=0)arr[i]=v;else arr.push(v)}
 function merge(L,R){const M=JSON.parse(JSON.stringify(L)),Rt=R.ts||{};M.ts??={};let inc=false,out=false;
@@ -263,25 +283,26 @@ const ghH=()=>({Authorization:'Bearer '+SY.token,Accept:'application/vnd.github+
 const b64enc=str=>{const b=new TextEncoder().encode(str);let x='';for(let i=0;i<b.length;i+=8192)x+=String.fromCharCode(...b.subarray(i,i+8192));return btoa(x)};
 const b64dec=c=>new TextDecoder().decode(Uint8Array.from(atob(c.replace(/\s/g,'')),ch=>ch.charCodeAt(0)));
 const ghFetch=(path,opt={})=>fetch(`${GH}/repos/${encodeURIComponent(SY.owner)}/${encodeURIComponent(SY.repo)}${path}`,{cache:'no-store',...opt,headers:{...ghH(),...(opt.headers||{})}});
-async function ghGet(){const r=await ghFetch('/contents/data.json');if(r.status===404)return null;if(!r.ok)throw new Error(r.status);const j=await r.json();let c=j.content;
+async function ghGet(cond){const r=await ghFetch('/contents/data.json',cond&&etag?{headers:{'If-None-Match':etag}}:{});if(r.status===304)return{same:true};if(r.status===404)return null;if(!r.ok)throw new Error(r.status);etag=r.headers.get('ETag')||'';const j=await r.json();let c=j.content;
  if(!c){const b=await fetch(j.git_url,{cache:'no-store',headers:ghH()});c=(await b.json()).content}
  return{sha:j.sha,data:JSON.parse(b64dec(c))}}
 async function ghPut(path,content,sha,message){const r=await ghFetch('/contents/'+path,{method:'PUT',body:JSON.stringify({message,content,...(sha?{sha}:{})})});if(r.status===409||r.status===422)return false;if(!r.ok)throw new Error(r.status);return true}
-let syncing=false,again=false,sT;
-function schedSync(){if(!SY.joined)return;clearTimeout(sT);sT=setTimeout(syncNow,2000)}
+let syncing=false,again=false,sT,dirty=true,chg=0,etag='';
+function schedSync(){dirty=true;chg++;if(!SY.joined)return;clearTimeout(sT);sT=setTimeout(syncNow,2000)}
 const busy=()=>document.getElementById('sheet').classList.contains('open')||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName);
 function setSyn(t){const e=document.getElementById('syn');if(e)e.textContent=t}
 async function syncNow(){if(!SY.joined||!SY.token)return;if(syncing){again=true;return}
  syncing=true;setSyn('☁️ синхронизация…');
- try{let inc=false,wait=false;
-  for(let i=0;i<4;i++){const R=await ghGet();
+ try{let inc=false,wait=false;const c0=chg;
+  for(let i=0;i<4;i++){if(busy()){wait=true;break}const R=await ghGet(!dirty);
+   if(R&&R.same)break;
    if(!R){if(await ghPut('data.json',b64enc(JSON.stringify(S)),null,'Семья: первая загрузка'))break;continue}
    if(busy()){wait=true;break}
    const x=merge(S,R.data);if(x.inc){S=fixS(x.M);saveLocal();inc=true}
    if(!x.out)break;
    if(await ghPut('data.json',b64enc(JSON.stringify(S)),R.sha,'Семья: обновление'))break}
   if(wait){clearTimeout(sT);sT=setTimeout(syncNow,4000);setSyn('')}
-  else{await syncPhotos();SY.last=Date.now();saveSY();setSyn('☁️ синхронизировано в '+new Date(SY.last).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}));if(inc&&!busy())render()}
+  else{if(chg===c0)dirty=false;await syncPhotos();SY.last=Date.now();saveSY();setSyn('☁️ синхронизировано в '+new Date(SY.last).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}));if(inc&&!busy())render()}
  }catch(e){setSyn(e.message==='401'?'⚠️ облако: токен не подходит или истёк':'⚠️ нет связи с облаком — всё сохранено на телефоне')}
  finally{syncing=false}
  if(again){again=false;syncNow()}}
@@ -306,7 +327,7 @@ async function syncConnect(){const o=document.getElementById('gO').value.trim(),
 function syncCard(){
  if(SY.joined)return`<h3>☁️ Синхронизация</h3><div class=card><div>Подключено: <b>${esc(SY.owner)}/${esc(SY.repo)}</b></div><div class=mut>${SY.last?'Последняя синхронизация: '+new Date(SY.last).toLocaleString('ru-RU'):'Ещё не синхронизировано'}</div>
  <div class=row><button class="btn pri" onclick="syncNow().then(render)">🔄 Синхронизировать</button><button class="btn red" onclick="if(confirm('Отключить синхронизацию на этом телефоне? Данные останутся и на телефоне, и в облаке.')){SY={phUp:{}};saveSY();setSyn('');render()}">Отключить</button></div>
- <div class=mut style="margin-top:6px">Синхронизируются отметки, цветы с фото, цели, записи, родственники, архив челленджей и настройки. Документы остаются только на этом телефоне.</div></div>`;
+ <div class=mut style="margin-top:6px">Синхронизируются отметки, цветы с фото, цели, записи, покупки, доходы и расходы, родственники, архив челленджей и настройки. Документы остаются только на этом телефоне.</div></div>`;
  return`<h3>☁️ Общие данные с супругой</h3><div class=card><div class=mut>Подключите оба телефона к одному закрытому репозиторию на GitHub — и каждый будет видеть отметки и прогресс другого.</div>
  <details><summary>Как подключить (5 минут, один раз)</summary><ol>
  <li>На github.com нажмите <b>New repository</b>, имя <code>family40-data</code>, выберите <b>Private</b>, затем <b>Create repository</b>.</li>
@@ -362,7 +383,7 @@ function doLogin(){const m=S.members.find(x=>x.id===lgSel);if(!m)return;const p=
  ME=m.id;try{localStorage.setItem(MK,ME)}catch(e){}SY.me=ME;saveSY();curMid=ME;lgSel='';render()}
 function logout(){if(!confirm('Выйти? Для входа понадобится ПИН.'))return;ME='';try{localStorage.removeItem(MK)}catch(e){}render()}
 function accCard(){const me=S.members.find(m=>m.id===ME);if(!me)return'';const others=adults().filter(m=>m.id!==ME&&m.pinH);
- return`<h3>👤 Вход</h3><div class=card><div>Вы вошли как <b>${esc(fullName(me))}</b></div><div class=row><button class=btn onclick="chPin()">🔑 Сменить ПИН</button><button class="btn red" onclick="logout()">Выйти</button></div>${others.map(o=>`<button class="btn wide" onclick="resetPin('${o.id}')">Сбросить ПИН: ${esc(shortName(o))}</button>`).join('')}<div class=mut style="margin-top:6px">Свои дела каждый отмечает сам — у другого взрослого видно прогресс, но менять нельзя. Данные детей меняют оба родителя. Цели, книги, цветы и настройки — общие.</div></div>`}
+ return`<h3>👤 Вход</h3><div class=card><div>Вы вошли как <b>${esc(fullName(me))}</b></div><div class=row><button class=btn onclick="chPin()">🔑 Сменить ПИН</button><button class="btn red" onclick="logout()">Выйти</button></div>${others.map(o=>`<button class="btn wide" onclick="resetPin('${o.id}')">Сбросить ПИН: ${esc(shortName(o))}</button>`).join('')}<div class=mut style="margin-top:6px">Свои дела каждый отмечает сам — у другого взрослого видно прогресс, но менять нельзя. Данные детей меняют оба родителя. Цели, книги, цветы, покупки, деньги и настройки — общие.</div></div>`}
 function chPin(){const me=S.members.find(m=>m.id===ME);sheet('Сменить ПИН',`<label>Текущий ПИН<input id=p0 class=pin type=password inputmode=numeric maxlength=8></label><label>Новый ПИН<input id=p1 class=pin type=password inputmode=numeric maxlength=8></label><label>Повторите новый<input id=p2 class=pin type=password inputmode=numeric maxlength=8></label>`,el=>{
  const g=i=>el.querySelector('#'+i).value.trim();if(pinHash(me.id,g('p0'))!==me.pinH){alert('Текущий ПИН неверный');return false}if(!/^\d{4,8}$/.test(g('p1'))){alert('ПИН — от 4 до 8 цифр');return false}if(g('p1')!==g('p2')){alert('ПИН-коды не совпадают');return false}
  me.pinH=pinHash(me.id,g('p1'));touch('member|'+me.id);setTimeout(()=>alert('ПИН изменён'),50)})}
@@ -429,6 +450,157 @@ function badgesHTML(mid){const st=maxStreak(mid),anyMark=Object.values(S.log[mid
  const got=B.filter(x=>x[2]).length;
  return`<h3>🏅 Награды · ${got} из ${B.length}</h3><div class=bdg>${B.map(([i,n,ok])=>`<div class="${ok?'':'off'}"><span>${i}</span>${n}</div>`).join('')}</div>`}
 
+/* ---------- Деньги: покупки, доходы и расходы, правило «Самого богатого человека в Вавилоне» ----------
+   Покупки → «куплено» → расход одной записью. Из каждого дохода сначала откладываем себе N% (по умолчанию 10),
+   на жизнь — не больше остального; если есть долги — отдельная доля на их возврат.
+   Деньги общие: вносить и править могут оба взрослых, в записи видно, кто её сделал. */
+let mTab='shop',finM=today().slice(0,7);
+const curN=()=>esc(S.fin.cur||'');
+const money=n=>fmtNum(Math.round(n))+' '+curN();
+const moneyT=n=>fmtNum(Math.round(n))+' '+(S.fin.cur||'');
+const amtOf=s=>+String(s).replace(/\D/g,'')||0;
+function fmtAmt(el){const n=el.value.replace(/\D/g,'').replace(/^0+/,'').slice(0,13);el.value=n?(+n).toLocaleString('ru-RU'):''}
+const catOf=(type,id)=>(S.fin[type]||[]).find(c=>c.id===id)||{id:'',name:'Без категории',icon:'❔'};
+const sgn=t=>t.type==='sav'?(t.dir||1):1;
+const mTx=m=>S.txs.filter(t=>t.d.slice(0,7)===m);
+const sumIf=(L,f)=>L.reduce((a,t)=>a+(f(t)?t.amt*sgn(t):0),0);
+const thisM=()=>today().slice(0,7);
+const mName=m=>{const[y,k]=m.split('-').map(Number);return new Date(y,k-1,1).toLocaleDateString('ru-RU',{month:'long'})+' '+y};
+const mShort=m=>{const[y,k]=m.split('-').map(Number);return new Date(y,k-1,1).toLocaleDateString('ru-RU',{month:'short'}).replace('.','')};
+const mAdd=(m,n)=>{const[y,k]=m.split('-').map(Number);return ds(new Date(y,k-1+n,1)).slice(0,7)};
+const pct=(a,b)=>b>0?Math.max(0,Math.round(a/b*100)):0;
+function mStat(m){const L=mTx(m),f=S.fin,inc=sumIf(L,t=>t.type==='inc'),exp=sumIf(L,t=>t.type==='exp'),sav=sumIf(L,t=>t.type==='sav'),
+ debtPaid=sumIf(L,t=>t.type==='exp'&&catOf('exp',t.cat).debt),want=sumIf(L,t=>t.type==='exp'&&t.want),
+ tSav=Math.round(inc*f.save/100),tDebt=Math.round(inc*f.debt/100),live=f.debt>0?exp-debtPaid:exp;
+ return{L,inc,exp,sav,debtPaid,want,tSav,tDebt,live,lim:inc-tSav-tDebt,bal:inc-exp-sav}}
+function mBar(){return`<div class=datebar><button class=ib onclick="finM=mAdd(finM,-1);render()" aria-label="Предыдущий месяц">‹</button><div><b>${mName(finM).replace(/^./,c=>c.toUpperCase())}</b>${finM!==thisM()?`<div><button class=btn onclick="finM=thisM();render()">Этот месяц</button></div>`:''}</div><button class=ib onclick="finM=mAdd(finM,1);render()" aria-label="Следующий месяц">›</button></div>`}
+function sumCard(s){return`<div class=card><div class=mrow><span>Доход</span><b class=pos>+${money(s.inc)}</b></div><div class=mrow><span>Расход</span><b class=neg>−${money(s.exp)}</b></div><div class=mrow><span>Отложено себе</span><b style="color:var(--pri)">${money(s.sav)}</b></div><div class=mrow style="border-top:1px solid var(--line);margin-top:4px;padding-top:8px"><b>Остаток</b><b class="${s.bal<0?'neg':''}" style="font-size:18px">${s.bal<0?'−':''}${money(Math.abs(s.bal))}</b></div></div>`}
+function rMoney(){const n=S.shop.filter(x=>!x.done).length,T=[['shop','🛒 Покупки'+(n?' · '+n:'')],['ops','💸 Операции'],['stat','📊 Статистика'],['bab','🏛 Вавилон']];
+ return`<div class=chips>${T.map(([k,t])=>`<button class="chip ${mTab===k?'on':''}" onclick="mTab='${k}';render();scrollTo(0,0)">${t}</button>`).join('')}</div>`+{shop:rShop,ops:rOps,stat:rStat,bab:rBab}[mTab]()}
+
+/* --- Покупки --- */
+function rShop(){const P=S.shop.filter(x=>!x.done),need=P.filter(x=>!x.want),want=P.filter(x=>x.want),W=S.shop.filter(x=>x.done&&!x.tx&&!x.skip),
+ H=S.shop.filter(x=>x.done&&(x.tx||x.skip)).sort((a,b)=>(b.dd||'').localeCompare(a.dd||'')||(b.c||0)-(a.c||0)),est=need.reduce((a,x)=>a+(+x.price||0),0);
+ const row=x=>{const c=catOf('exp',x.cat);return`<div class=li><button class=ck onclick="shopDone('${x.id}')" aria-label="Куплено: ${esc(x.name)}"></button><div class=f onclick="editShop('${x.id}')"><b style="font-weight:600">${esc(x.name)}</b>${x.qty?` <span class=mut>· ${esc(x.qty)}</span>`:''}<div class=mut>${c.icon} ${esc(c.name)}${x.price?' · ≈ '+money(x.price):''}${x.by?' · '+ownerName(x.by):''}</div></div><button class=btn style="margin:0" onclick="editShop('${x.id}')" aria-label="Изменить">✏️</button></div>`};
+ let h=`<div class=card><div class=addrow><input id=shN placeholder="Что нужно купить?" enterkeyhint=done autocomplete=off onkeydown="if(event.key==='Enter')shopAdd()"><button class="btn pri" onclick="shopAdd()">+ Добавить</button></div><div class=mut style="margin-top:6px">Несколько покупок сразу — через запятую: молоко, хлеб, яйца. Цену и количество можно указать через ✏️.</div></div>`;
+ if(W.length)h+=`<div class="card done"><div class=hrow><span class=ic>✅</span><b>Куплено — запишите расход</b></div>${W.map(x=>`<div class=li><div class=f><s>${esc(x.name)}</s>${x.price?` <span class=mut>≈ ${money(x.price)}</span>`:''}</div><button class=btn style="margin:0" onclick="shopUndo('${x.id}')">↩︎ Вернуть</button></div>`).join('')}<div class=row><button class="btn pri" onclick="shopPay()">💸 Записать расход</button><button class=btn onclick="shopSkip()">Без записи</button></div><div class=mut style="margin-top:6px">Одна сумма за весь чек — так быстрее, чем записывать каждую покупку.</div></div>`;
+ h+=`<h3>Необходимое · ${need.length}${est?` <span class=mut style="font-weight:400">· примерно ${money(est)}</span>`:''}</h3>`;
+ h+=need.length?`<div class=card>${need.map(row).join('')}</div>`:`<div class=note>${P.length||W.length||H.length?'Все необходимые покупки сделаны.':'Список пуст. Записывайте сюда всё, что нужно купить для дома, — оба телефона увидят один и тот же список, а после покупки расход попадёт в статистику.'}</div>`;
+ if(want.length)h+=`<h3>✨ Желания · ${want.length}</h3><div class=note>Желания подождут: сначала ${S.fin.save}% себе и всё необходимое. Что останется — можно на них.</div><div class=card>${want.map(row).join('')}</div>`;
+ if(H.length)h+=`<h3>Куплено раньше</h3><div class=card>${H.slice(0,15).map(x=>`<div class=li><div class=f>${esc(x.name)}<div class=mut>${x.dd?fmtS(x.dd):''}${x.tx?' · расход записан':''}</div></div><button class=btn style="margin:0" onclick="shopAgain('${x.id}')">↻ Снова</button></div>`).join('')}</div><button class="btn wide" onclick="shopClear()">Очистить историю покупок</button>`;
+ return h}
+function shopAdd(){const el=document.getElementById('shN'),names=el.value.split(/[,;\n]/).map(s=>s.trim()).filter(Boolean);if(!names.length){el.focus();return}
+ names.forEach((name,i)=>{const x={id:uid(),name:name.slice(0,80),qty:'',price:0,cat:(S.fin.exp[0]||{}).id||'',want:false,by:ME,d:today(),c:Date.now()+i};S.shop.push(x);touch('shop|'+x.id)});
+ save();render();setTimeout(()=>document.getElementById('shN')?.focus(),0)}
+function shopDone(id){const x=S.shop.find(s=>s.id===id);if(!x)return;x.done=true;x.dd=today();touch('shop|'+id);save();buzz();render()}
+function shopUndo(id){const x=S.shop.find(s=>s.id===id);if(!x)return;delete x.done;delete x.dd;delete x.tx;delete x.skip;touch('shop|'+id);save();render()}
+function shopSkip(){S.shop.forEach(x=>{if(x.done&&!x.tx&&!x.skip){x.skip=1;touch('shop|'+x.id)}});save();render()}
+function shopAgain(id){const o=S.shop.find(s=>s.id===id);if(!o)return;const x={id:uid(),name:o.name,qty:o.qty||'',price:o.price||0,cat:o.cat,want:!!o.want,by:ME,d:today(),c:Date.now()};S.shop.push(x);touch('shop|'+x.id);save();buzz();render()}
+function shopClear(){if(!confirm('Очистить историю покупок? Записанные расходы останутся в статистике.'))return;S.shop=S.shop.filter(x=>{const del=x.done&&(x.tx||x.skip);if(del)touch('shop|'+x.id);return!del});save();render()}
+function shopPay(){const W=S.shop.filter(x=>x.done&&!x.tx&&!x.skip);if(!W.length)return;const est=W.reduce((a,x)=>a+(+x.price||0),0),cnt={},ids=W.map(x=>x.id);W.forEach(x=>cnt[x.cat]=(cnt[x.cat]||0)+1);
+ editTx(null,{type:'exp',amt:est,cat:Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0][0],note:W.map(x=>x.name).join(', ').slice(0,140),want:W.every(x=>x.want),d:today()},
+  t=>S.shop.forEach(x=>{if(ids.includes(x.id)){x.tx=t.id;touch('shop|'+x.id)}}))}
+function editShop(id){const x=S.shop.find(s=>s.id===id);if(!x)return;
+ sheet('Покупка',`<label>Что купить<input name=name value="${esc(x.name)}"></label><div class=row><label>Сколько<input name=qty value="${esc(x.qty||'')}" placeholder="2 кг, 1 шт…"></label><label>Примерная цена, ${curN()}<input name=price inputmode=numeric autocomplete=off value="${x.price?fmtNum(x.price):''}" oninput="fmtAmt(this)"></label></div>
+ <label>Категория расхода<select name=cat>${S.fin.exp.map(c=>`<option value="${esc(c.id)}" ${x.cat===c.id?'selected':''}>${c.icon} ${esc(c.name)}</option>`).join('')}</select></label>
+ <label>Это…<select name=want><option value="">Необходимое</option><option value=1 ${x.want?'selected':''}>Желание — может подождать</option></select></label>
+ <button class="btn red wide" onclick="delShop('${x.id}')">Удалить из списка</button>`,
+ el=>{const n=fv(el,'name');if(!n){alert('Укажите, что купить');return false}x.name=n;x.qty=fv(el,'qty');x.price=amtOf(fv(el,'price'));x.cat=fv(el,'cat');x.want=!!fv(el,'want');touch('shop|'+x.id)})}
+function delShop(id){S.shop=S.shop.filter(x=>x.id!==id);touch('shop|'+id);save();closeSheet();render()}
+
+/* --- Операции: доход, расход, накопления --- */
+const TXN={exp:['Новый расход','Расход'],inc:['Новый доход','Доход'],sav:['Отложить себе','Накопления']};
+function txRow(t){const c=t.type==='sav'?{icon:'💰',name:(t.dir||1)<0?'Взято из накоплений':'Отложено себе'}:catOf(t.type,t.cat),who=t.by?ownerName(t.by):'';
+ const cls=t.type==='inc'?'pos':t.type==='exp'?'neg':'',sg=t.type==='inc'?'+':t.type==='exp'?'−':(t.dir||1)<0?'−':'';
+ return`<div class=li onclick="editTx('${t.id}')" style="cursor:pointer"><span class=ic>${c.icon}</span><div class=f><b style="font-weight:600">${esc(c.name)}</b>${t.want?' <span class=pill>желание</span>':''}<div class=mut>${[esc(t.note||''),who].filter(Boolean).join(' · ')}</div></div><b class="${cls}" style="white-space:nowrap${t.type==='sav'?';color:var(--pri)':''}">${sg}${money(t.amt)}</b></div>`}
+function rOps(){const s=mStat(finM);
+ let h=mBar()+`<div class=tri><button class="btn red" onclick="editTx(null,{type:'exp'})">− Расход</button><button class="btn g" onclick="editTx(null,{type:'inc'})">+ Доход</button><button class="btn p" onclick="saveNow()">💰 Себе</button></div>`+sumCard(s);
+ if(!s.L.length)return h+`<div class=note>За этот месяц записей нет. Записывайте каждый доход и каждый расход — через неделю уже будет видно, на что уходят деньги.</div>`;
+ const D={};s.L.forEach(t=>(D[t.d]??=[]).push(t));
+ for(const d of Object.keys(D).sort().reverse()){const day=sumIf(D[d],t=>t.type==='exp');h+=`<h3>${fmtD(d)}${day?` <span class=mut style="font-weight:400">· расход ${money(day)}</span>`:''}</h3><div class=card>${D[d].sort((a,b)=>(b.c||0)-(a.c||0)).map(txRow).join('')}</div>`}
+ return h}
+function saveNow(){const m=finM,s=mStat(m);editTx(null,{type:'sav',amt:Math.max(0,s.tSav-s.sav)})}
+function pickCat(b){b.parentNode.querySelectorAll('.cat').forEach(x=>x.classList.toggle('on',x===b))}
+function editTx(id,pre,after){const o=S.txs.find(x=>x.id===id),isNew=!o,t=o||{id:uid(),d:finM===thisM()?today():finM+'-01',type:'exp',amt:0,cat:'',note:'',by:ME,c:Date.now(),...(pre||{})};
+ const ty=t.type,cats=ty==='sav'?[]:S.fin[ty],s=mStat(t.d.slice(0,7));
+ let hint='';
+ if(ty==='sav'&&isNew)hint=s.inc?`<div class=note>По правилу за ${mName(t.d.slice(0,7))}: ${S.fin.save}% дохода — это <b>${money(s.tSav)}</b>. Уже отложено ${money(s.sav)}.</div>`:`<div class=note>Сначала запишите доход — тогда приложение посчитает ваши ${S.fin.save}%. Отложить можно и сейчас, любую сумму.</div>`;
+ sheet(TXN[ty][isNew?0:1],`${hint}<label>Сумма, ${curN()}<input name=amt class=amt inputmode=numeric autocomplete=off placeholder="0" value="${t.amt?fmtNum(t.amt):''}" oninput="fmtAmt(this)"></label>
+ ${ty==='sav'?`<label>Действие<select name=dir><option value=1>Отложить в накопления</option><option value=-1 ${(t.dir||1)<0?'selected':''}>Взять из накоплений</option></select></label>`
+  :`<div class=mut style="margin-top:10px">${ty==='inc'?'Источник дохода':'На что потратили'}</div><div class=cats>${cats.map(c=>`<button type=button class="cat ${t.cat===c.id?'on':''}" data-c="${esc(c.id)}" onclick="pickCat(this)">${c.icon}<small>${esc(c.name)}</small></button>`).join('')}</div>`}
+ <div class=row><label>Дата<input type=date name=d value="${esc(t.d)}"></label><label>Кто<select name=by>${adults().map(m=>`<option value="${m.id}" ${t.by===m.id?'selected':''}>${esc(shortName(m))}</option>`).join('')}</select></label></div>
+ <label>Заметка<input name=note value="${esc(t.note||'')}" placeholder="${ty==='inc'?'За что получили':ty==='exp'?'Что купили, где':'Например: на поездку'}"></label>
+ ${ty==='exp'?`<label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type=checkbox name=want style="width:auto;margin:0" ${t.want?'checked':''}>Это желание — можно было обойтись</label>`:''}
+ ${isNew?'':`<button class="btn red wide" onclick="delTx('${t.id}')">Удалить запись</button>`}`,
+ el=>{const amt=amtOf(fv(el,'amt'));if(!amt){alert('Укажите сумму');return false}
+  if(ty!=='sav'){const c=el.querySelector('.cat.on');if(!c){alert(ty==='inc'?'Выберите источник дохода':'Выберите категорию расхода');return false}t.cat=c.dataset.c;delete t.dir}else t.dir=+fv(el,'dir')<0?-1:1;
+  t.amt=amt;t.d=fv(el,'d')||today();t.by=fv(el,'by')||ME;t.note=fv(el,'note');if(ty==='exp')t.want=el.querySelector('[name=want]').checked;
+  if(isNew)S.txs.push(t);touch('tx|'+t.id);after&&after(t);finM=t.d.slice(0,7);
+  if(isNew&&ty==='inc'&&S.fin.save>0)setTimeout(()=>payFirst(t),120);
+  else if(isNew&&ty==='sav'&&t.dir>0){const z=mStat(finM);if(z.inc&&z.sav>=z.tSav&&z.sav-amt<z.tSav)setTimeout(()=>celebrate('Вы заплатили себе первым — '+S.fin.save+'% отложено!'),80)}})
+ if(isNew&&!t.amt)setTimeout(()=>document.querySelector('#sheet [name=amt]')?.focus(),60)}
+function payFirst(t){const part=Math.round(t.amt*S.fin.save/100);if(!part)return;
+ if(!confirm('Правило Вавилона: сначала заплатите себе.\n\nОтложить '+S.fin.save+'% от этого дохода — '+moneyT(part)+'?'))return;
+ const x={id:uid(),d:t.d,type:'sav',dir:1,amt:part,cat:'',note:S.fin.save+'% от дохода',by:ME,c:Date.now()};S.txs.push(x);touch('tx|'+x.id);save();render();celebrate('Вы заплатили себе первым: '+moneyT(part))}
+function delTx(id){if(!confirm('Удалить запись?'))return;S.txs=S.txs.filter(x=>x.id!==id);touch('tx|'+id);save();closeSheet();render()}
+
+/* --- Статистика --- */
+function grpCat(L,type){const g={};L.filter(t=>t.type===type).forEach(t=>g[t.cat]=(g[t.cat]||0)+t.amt);return Object.entries(g).sort((a,b)=>b[1]-a[1])}
+function catBlock(s,type,title,total){const G=grpCat(s.L,type);if(!G.length)return'';const mx=G[0][1];
+ return`<h3>${title}</h3><div class=card>${G.map(([id,v])=>{const c=catOf(type,id);return`<div class=cbar onclick="catList('${type}','${esc(id)}')"><div class=mrow><span>${c.icon} ${esc(c.name)}</span><span><b>${money(v)}</b> <span class=pill>${pct(v,total)}%</span></span></div><div class="bar ${type}"><i style="width:${Math.max(2,v/mx*100)}%"></i></div></div>`}).join('')}<div class=mut style="margin-top:6px">Нажмите на строку, чтобы увидеть записи.</div></div>`}
+function catList(type,id){const c=catOf(type,id),L=mTx(finM).filter(t=>t.type===type&&t.cat===id).sort((a,b)=>b.d.localeCompare(a.d)||(b.c||0)-(a.c||0));
+ sheet(`${c.icon} ${esc(c.name)} · ${mName(finM)}`,`<div class=mrow><span class=mut>Записей: ${L.length}</span><b>${money(sumIf(L,()=>true))}</b></div><div class=card>${L.map(t=>`<div class=li onclick="editTx('${t.id}')" style="cursor:pointer"><div class=f>${esc(t.note||'без заметки')}<div class=mut>${fmtS(t.d)}${t.by?' · '+ownerName(t.by):''}</div></div><b style="white-space:nowrap">${money(t.amt)}</b></div>`).join('')}</div>`)}
+function insights(s){const out=[],G=grpCat(s.L,'exp');
+ if(G.length)out.push(`Больше всего уходит на «${esc(catOf('exp',G[0][0]).name)}» — ${pct(G[0][1],s.exp)}% расходов.`);
+ if(finM<thisM()){const p=mStat(mAdd(finM,-1));if(p.exp>0&&s.exp>0){const d=Math.round((s.exp-p.exp)/p.exp*100);if(d)out.push(`Расходы ${d>0?'выше':'ниже'}, чем месяцем раньше, на ${Math.abs(d)}%.`)}}
+ if(s.want>0)out.push(`На желания ушло ${money(s.want)} — ${pct(s.want,s.exp)}% расходов. Это первое, что можно сократить.`);
+ if(s.inc>0)out.push(s.sav>=s.tSav?`Правило Вавилона выполнено: себе отложено ${money(s.sav)}.`:`По правилу Вавилона осталось отложить себе ${money(s.tSav-s.sav)}.`);
+ if(s.inc>0&&s.live>s.lim)out.push(`Расходы на жизнь превысили ${100-S.fin.save-S.fin.debt}% дохода на ${money(s.live-s.lim)}.`);
+ return out.length?`<div class=note>${out.map(x=>'• '+x).join('<br>')}</div>`:''}
+function trendCard(){if(!S.txs.length)return'';const M=Array.from({length:6},(_,i)=>mAdd(finM,i-5)),St=M.map(mStat),mx=Math.max(1,...St.flatMap(s=>[s.inc,s.exp,s.sav])),W=400,H=130,gw=W/6,bw=gw*.24;let b='';
+ St.forEach((s,i)=>{[[s.inc,'var(--ok)'],[s.exp,'var(--warn)'],[Math.max(0,s.sav),'var(--pri)']].forEach(([v,c],k)=>{const hh=v?Math.max(2,v/mx*(H-26)):0;b+=`<rect x="${(i*gw+gw*.12+k*bw).toFixed(1)}" y="${(H-20-hh).toFixed(1)}" width="${(bw-2).toFixed(1)}" height="${hh.toFixed(1)}" rx="2" fill="${c}"/>`});
+  b+=`<text x="${(i*gw+gw/2).toFixed(1)}" y="${H-5}" text-anchor="middle" font-size="12" fill="var(--mut)" ${M[i]===finM?'font-weight="700"':''}>${mShort(M[i])}</text>`});
+ return`<h3>Полгода</h3><div class=card><svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Доход, расход и накопления за шесть месяцев">${b}<line x1="0" y1="${H-20}" x2="${W}" y2="${H-20}" stroke="var(--line)"/></svg><div class=lg><span><i style="background:var(--ok)"></i>Доход</span><span><i style="background:var(--warn)"></i>Расход</span><span><i style="background:var(--pri)"></i>Отложено</span></div></div>`}
+function rStat(){const s=mStat(finM);let h=mBar()+sumCard(s);
+ if(!s.L.length)return h+`<div class=note>За этот месяц записей нет — статистика появится после первых доходов и расходов.</div>`+trendCard();
+ h+=insights(s)+catBlock(s,'exp','На что уходят деньги',s.exp);
+ if(s.exp>0){const need=s.exp-s.want;h+=`<div class=card><div class=mrow><span>Необходимое</span><b>${money(need)} <span class=pill>${pct(need,s.exp)}%</span></b></div><div class=mrow><span>Желания</span><b>${money(s.want)} <span class=pill>${pct(s.want,s.exp)}%</span></b></div><div class="bar exp"><i style="width:${pct(s.want,s.exp)}%"></i></div><div class=mut style="margin-top:6px">Отмечайте галочкой «Это желание» при записи расхода — увидите, сколько можно сберечь.</div></div>`}
+ h+=catBlock(s,'inc','Откуда приходят деньги',s.inc)+trendCard()+`<button class="btn wide" onclick="finCSV()">📊 Скачать месяц для Excel</button>`;
+ return h}
+function finCSV(){const s=mStat(finM),TN={inc:'Доход',exp:'Расход',sav:'Накопления'},rows=[['Дата','Тип','Категория','Сумма','Заметка','Кто']];
+ [...s.L].sort((a,b)=>a.d.localeCompare(b.d)).forEach(t=>rows.push([fmtS(t.d)+'.'+t.d.slice(0,4),TN[t.type],t.type==='sav'?((t.dir||1)<0?'Взято из накоплений':'Отложено себе'):catOf(t.type,t.cat).name,t.amt*sgn(t),t.note||'',t.by?shortName(S.members.find(m=>m.id===t.by)||{}):'']));
+ rows.push([],['','','Доход',s.inc],['','','Расход',s.exp],['','','Отложено себе',s.sav],['','','Остаток',s.bal]);
+ dl(new Blob(['﻿'+rows.map(r=>r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'}),'dengi-'+finM+'.csv')}
+
+/* --- Правило Вавилона --- */
+const BAB=[
+ ['Сначала заплатите себе','Из каждого дохода первым делом откладывайте десятую часть — до любых трат. Так кошелёк начинает тяжелеть.'],
+ ['Держите расходы в узде','Отделяйте необходимое от желаний. Желаний всегда больше, чем денег, — живите на оставшиеся девять десятых.'],
+ ['Пусть накопления работают','Отложенное не должно лежать без дела: вкладывайте его в понятное и дозволенное дело, чтобы оно приносило доход.'],
+ ['Берегите накопленное','Не рискуйте основной суммой ради быстрой прибыли. Вкладывайте только туда, где разбираетесь, и советуйтесь со знающими людьми.'],
+ ['Свой дом — надёжное вложение','Стремитесь к собственному жилью: платить за своё выгоднее, чем всю жизнь платить за чужое.'],
+ ['Позаботьтесь о будущем','Заранее готовьте доход на годы, когда работать станет труднее, и защиту для семьи.'],
+ ['Растите как специалист','Учитесь, развивайте навыки и своё дело: чем больше умеете, тем больше зарабатываете.']];
+function babStreak(){const ok=m=>{const s=mStat(m);return s.tSav>0&&s.sav>=s.tSav};let m=thisM(),n=0;if(!ok(m))m=mAdd(m,-1);while(n<240&&ok(m)){n++;m=mAdd(m,-1)}return n}
+function rBab(){const s=mStat(finM),f=S.fin,isCur=finM===thisM(),liveP=100-f.save-f.debt,ri=(pd(today()).getDate()-1)%7,rule=BAB[ri],[y,k]=finM.split('-').map(Number),left=new Date(y,k,0).getDate()-pd(today()).getDate()+1;
+ let h=mBar()+`<div class=quote><div class=tag>Самый богатый человек в Вавилоне</div><p>Часть всего, что вы зарабатываете, должна оставаться у вас. Сначала заплатите себе — и только потом всем остальным.</p><div class=qrow><span class=src>Главный принцип книги Джорджа Клейсона</span></div></div>`;
+ if(!s.inc)h+=`<div class=note>За ${mName(finM)} доход ещё не записан. Запишите его — приложение сразу посчитает, сколько отложить себе и сколько можно тратить.</div><button class="btn g wide" onclick="editTx(null,{type:'inc'})">+ Записать доход</button>`;
+ else{const okS=s.sav>=s.tSav,remL=s.lim-s.live;
+  h+=`<div class="card ${okS?'done':''}"><div class=hrow><span class=ic>💰</span><b>Себе — ${f.save}% дохода</b><span class="pill ${okS?'ok':''}">${pct(s.sav,s.tSav)}%</span></div><div class=bar><i style="width:${Math.min(100,pct(s.sav,s.tSav))}%"></i></div><div class=mut style="margin-top:6px">Отложено <b style="color:var(--ink)">${money(s.sav)}</b> из ${money(s.tSav)}</div>${okS?'<div class=st-ok>✓ Вы заплатили себе первым. Так держать!</div>':`<div class=mut>Осталось отложить: <b>${money(s.tSav-s.sav)}</b></div><button class="btn pri wide" onclick="saveNow()">💰 Отложить сейчас</button>`}</div>`;
+  h+=`<div class=card><div class=hrow><span class=ic>🏠</span><b>На жизнь — до ${liveP}% дохода</b><span class=pill>${pct(s.live,s.lim)}%</span></div><div class="bar ${remL<0?'over':''}"><i style="width:${Math.min(100,pct(s.live,s.lim))}%"></i></div><div class=mut style="margin-top:6px">Потрачено <b style="color:var(--ink)">${money(s.live)}</b> из ${money(s.lim)}</div>${remL<0?`<div class=st-due>Лимит превышен на ${money(-remL)}. Посмотрите в «Статистике», какие желания можно убрать.</div>`:isCur?`<div class=mut>Осталось ${money(remL)} — это примерно <b>${money(remL/left)}</b> в день до конца месяца (${left} дн.).</div>`:`<div class=st-ok>✓ Уложились: осталось ${money(remL)}.</div>`}</div>`;
+  if(f.debt>0){const okD=s.debtPaid>=s.tDebt;h+=`<div class="card ${okD?'done':''}"><div class=hrow><span class=ic>💳</span><b>На долги — ${f.debt}% дохода</b><span class="pill ${okD?'ok':''}">${pct(s.debtPaid,s.tDebt)}%</span></div><div class=bar><i style="width:${Math.min(100,pct(s.debtPaid,s.tDebt))}%"></i></div><div class=mut style="margin-top:6px">Выплачено <b style="color:var(--ink)">${money(s.debtPaid)}</b> из ${money(s.tDebt)}</div><div class=mut>Считаются расходы в категории «${esc((f.exp.find(c=>c.debt)||{name:'Возврат долгов'}).name)}».</div></div>`}}
+ h+=`<div class=card><div class=mrow><span>🏦 Накоплено всего</span><b style="font-size:18px;color:var(--pri)">${money(sumIf(S.txs,t=>t.type==='sav'))}</b></div><div class=mrow><span>🔥 Месяцев подряд по правилу</span><b>${babStreak()}</b></div></div>`;
+ h+=`<div class=card><div class=hrow><span class=ic>🏛</span><b>Правило дня: ${rule[0]}</b></div><div style="margin-top:6px">${rule[1]}</div><details><summary>Все семь правил</summary><ol>${BAB.map((r,i)=>`<li${i===ri?' style="font-weight:600"':''}><b>${r[0]}.</b> ${r[1]}</li>`).join('')}</ol><div class=mut>Если есть долги: из десяти частей дохода семь — на жизнь, две — на возврат долгов, одна — себе.</div></details></div>`;
+ h+=`<h3>Настройка правила</h3><div class=card><div class=row><label>Себе, % дохода<input type=number inputmode=numeric min=0 max=50 value="${f.save}" onchange="setFin('save',this.value)"></label><label>На долги, %<select onchange="setFin('debt',this.value)">${[[0,'0 — долгов нет'],[10,'10'],[20,'20 — как в книге'],[30,'30']].map(([v,n])=>`<option value=${v} ${f.debt===v?'selected':''}>${n}</option>`).join('')}</select></label><label>Валюта<input maxlength=6 value="${curN()}" onchange="setFin('cur',this.value)"></label></div><div class=row><button class=btn onclick="editCats('exp')">🗂 Категории расходов</button><button class=btn onclick="editCats('inc')">🗂 Источники дохода</button></div></div>`;
+ return h}
+function setFin(k,v){if(k==='cur')S.fin.cur=v.trim().slice(0,6);else if(k==='save')S.fin.save=Math.max(0,Math.min(50,Math.round(+v)||0));else S.fin.debt=Math.max(0,Math.min(40,Math.round(+v)||0));touch('fin');save();render()}
+function editCats(type){const L=S.fin[type];
+ sheet(type==='exp'?'Категории расходов':'Источники дохода',`<div class=mut>Измените значок или название. Чтобы удалить строку — сотрите название. Записи прошлых месяцев сохранятся.</div>${[...L,{id:'',name:'',icon:''},{id:'',name:'',icon:''}].map(c=>`<div class=crow data-id="${esc(c.id)}"><input class=ci value="${esc(c.icon)}" placeholder="🙂" maxlength=4 aria-label="Значок"><input class=cn value="${esc(c.name)}" placeholder="Новая категория" maxlength=30 aria-label="Название"></div>`).join('')}`,
+ el=>{const out=[];el.querySelectorAll('.crow').forEach(r=>{const n=r.querySelector('.cn').value.trim();if(!n)return;const old=L.find(c=>c.id&&c.id===r.dataset.id);out.push({...(old||{}),id:old?old.id:uid(),name:n,icon:r.querySelector('.ci').value.trim()||'•'})});
+  if(!out.length){alert('Нужна хотя бы одна строка');return false}S.fin[type]=out;touch('fin')})}
+function finBit(){const P=S.shop.filter(x=>!x.done&&!x.want),s=mStat(thisM());
+ return`<div class=card><div class=hrow><span class=ic>💰</span><b>Деньги семьи</b><button class=btn style="margin:0" onclick="mTab='${P.length?'shop':'bab'}';finM=thisM();go('money')">Открыть</button></div>${P.length?`<div style="margin-top:8px">🛒 Нужно купить: <b>${P.length}</b> <span class=mut>— ${esc(P.slice(0,4).map(x=>x.name).join(', '))}${P.length>4?'…':''}</span></div>`:''}${s.inc?`<div class=mut style="margin-top:6px">Себе в этом месяце (${S.fin.save}%): <b style="color:var(--ink)">${money(s.sav)}</b> из ${money(s.tSav)}</div><div class=bar><i style="width:${Math.min(100,pct(s.sav,s.tSav))}%"></i></div>`:`<div class=mut style="margin-top:6px">Запишите доход за месяц — приложение посчитает ваши ${S.fin.save}% «себе» и лимит на жизнь.</div>`}</div>`}
+
 /* ---------- Сегодня ---------- */
 function chips(){return`<div class=chips>${S.members.map(m=>`<button class="chip ${m.id===curM()?.id?'on':''}" onclick="selM('${m.id}')">${esc(shortName(m))} <small>${chipStat(m.id)}</small></button>`).join('')}</div>`}
 function selM(id){curMid=id;render()}
@@ -454,7 +626,7 @@ function rToday(){
    h+=`<div class="card ${v?'done':''}"><div class=hrow><span class=ic>${x.icon}</span><b>${esc(x.name)}</b><span class="pill ${c>=x.target?'ok':''}">${c}/${x.target} за ${per}</span></div>${rel}${bookBit(x,m)}<button class="tog ${v?'on':''}" onclick="tHab('${x.id}')">${v?'✓ Сделано':'Отметить'}</button></div>`;
   }}
  if(curD===today()){const pl=S.plants.filter(p=>(!p.owner||p.owner===m.id)&&CARE.some(c=>{const s=careSt(p,c.k);return s&&(s.due<=0||p.last[c.k]===curD)}));
-  if(pl.length)h+='<h3>🌸 Цветы сегодня</h3>'+pl.map(p=>plantCard(p,true)).join('')}
+  if(pl.length)h+='<h3>🌸 Цветы сегодня</h3>'+pl.map(p=>plantCard(p,true)).join('');h+=finBit()}
  h+=`<div class=card><div class=hrow><span class=ic>📝</span><b>Запись дня</b></div><textarea rows=2 placeholder="За что я благодарен сегодня? Чем горжусь?" ${canEdit(m.id)?'':'readonly'} onchange="setNote(this.value)">${esc(noteOf(m.id,curD))}</textarea></div>`;
  return h}
 let qOff=0;
@@ -667,11 +839,11 @@ async function restore(file){if(!file)return;try{const o=JSON.parse(await file.t
 function go(t){tab=t;render();scrollTo(0,0)}
 function render(){if(needLogin()){showLogin();return}document.getElementById('login')?.remove();document.getElementById('ttl').textContent=S.ch.title;const i=dayIdx(today());
  document.getElementById('sub').textContent=i<0?'Старт '+fmtD(S.ch.start):i>=S.ch.days?'Челлендж завершён — так держать!':'День '+(i+1)+' из '+S.ch.days;
- document.getElementById('main').innerHTML={today:rToday,table:rTable,prog:rProg,plants:rPlants,fam:rFam,set:rSet}[tab]();
+ document.getElementById('main').innerHTML={today:rToday,table:rTable,prog:rProg,money:rMoney,plants:rPlants,fam:rFam,set:rSet}[tab]();
  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));fillPhotos()}
 render();refreshDocCount();syncNow();
 let lastDay=today();
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(lastDay!==today()){if(curD===lastDay)curD=today();lastDay=today();if(!busy())render()}syncNow()}});setInterval(()=>{if(!document.hidden)syncNow()},120000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(lastDay!==today()){if(curD===lastDay)curD=today();lastDay=today();if(!busy())render()}syncNow()}});setInterval(()=>{if(!document.hidden)syncNow()},20000);
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
