@@ -95,6 +95,10 @@ h3{margin:18px 0 4px;font-size:15px}
 input.amt{font-size:24px;font-weight:700;text-align:right}
 .cbar{padding:5px 0;cursor:pointer}
 .crow{display:flex;gap:6px}.crow .ci{width:56px;flex:none;text-align:center}
+.mic{width:46px;flex:none;border-radius:10px;border:1px solid var(--pri);background:none;color:var(--pri);font-size:20px;padding:0}
+.mic.rec{background:var(--bad);border-color:var(--bad);animation:pulse 1s ease-in-out infinite}@keyframes pulse{50%{opacity:.55}}
+.qr{border-bottom:1px solid var(--line);padding:10px 0}.qr .qa{flex:0 0 118px;text-align:right;font-weight:700}.qr select{margin-top:6px}
+.grid td.l,.grid th.l{text-align:left}.grid td.r{text-align:right;white-space:nowrap}.grid tr.tot td{font-weight:700;background:var(--pri2)}
 .lg{display:flex;gap:14px;font-size:12px;color:var(--mut);margin-top:4px}.lg i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px}
 #syn{font-size:11px;opacity:.8}
 .bar{height:8px;background:var(--line);border-radius:99px;overflow:hidden;margin-top:6px}.bar>i{display:block;height:100%;background:var(--pri);border-radius:99px}
@@ -136,6 +140,7 @@ code{background:var(--pri2);padding:1px 5px;border-radius:5px}
  .grid th{background:#e6f4f1!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
  .grid td.on{background:none;color:#000}
  .grid tr.wk td{border-top:2px solid #000}
+ .grid tr.tot td{background:#e6f4f1!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
  .foot{font-size:10px;margin-top:4px}
 }
 </style>
@@ -155,7 +160,7 @@ code{background:var(--pri2);padding:1px 5px;border-radius:5px}
 <div id="sheet"></div>
 <div id="print"></div>
 <script>
-const APPV='1.2';
+const APPV='1.3';
 const KEY='family40_v1';
 const uid=()=>Math.random().toString(36).slice(2,10);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -167,7 +172,7 @@ const fmtD=s=>pd(s).toLocaleDateString('ru-RU',{weekday:'short',day:'numeric',mo
 const fmtS=s=>{const d=pd(s);return String(d.getDate()).padStart(2,'0')+'.'+String(d.getMonth()+1).padStart(2,'0')};
 const fmtL=s=>pd(s).toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'});
 
-const defFin=()=>({save:10,debt:0,cur:'сум',
+const defFin=()=>({save:10,debt:0,cur:'сум',learn:{},
  exp:[{id:'food',name:'Продукты',icon:'🛒'},{id:'home',name:'Дом и коммуналка',icon:'🏠'},{id:'trans',name:'Транспорт',icon:'🚗'},{id:'kids',name:'Дети',icon:'👧'},{id:'health',name:'Здоровье',icon:'💊'},{id:'cloth',name:'Одежда',icon:'👕'},{id:'net',name:'Связь и интернет',icon:'📱'},{id:'edu',name:'Образование',icon:'📚'},{id:'gift',name:'Родные и подарки',icon:'🎁'},{id:'sadaqa',name:'Садака',icon:'🤲'},{id:'fun',name:'Отдых и кафе',icon:'☕'},{id:'debt',name:'Возврат долгов',icon:'💳',debt:true},{id:'other',name:'Прочее',icon:'📦'}],
  inc:[{id:'salary',name:'Зарплата',icon:'💼'},{id:'biz',name:'Бизнес',icon:'🏢'},{id:'side',name:'Подработка',icon:'🛠'},{id:'igift',name:'Подарки',icon:'🎁'},{id:'iother',name:'Прочее',icon:'➕'}]});
 function def(){const a='husband',b='wife';return{
@@ -289,7 +294,7 @@ async function ghGet(cond){const r=await ghFetch('/contents/data.json',cond&&eta
 async function ghPut(path,content,sha,message){const r=await ghFetch('/contents/'+path,{method:'PUT',body:JSON.stringify({message,content,...(sha?{sha}:{})})});if(r.status===409||r.status===422)return false;if(!r.ok)throw new Error(r.status);return true}
 let syncing=false,again=false,sT,dirty=true,chg=0,etag='';
 function schedSync(){dirty=true;chg++;if(!SY.joined)return;clearTimeout(sT);sT=setTimeout(syncNow,2000)}
-const busy=()=>document.getElementById('sheet').classList.contains('open')||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName);
+const busy=()=>!!rec||document.getElementById('sheet').classList.contains('open')||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName);
 function setSyn(t){const e=document.getElementById('syn');if(e)e.textContent=t}
 async function syncNow(){if(!SY.joined||!SY.token)return;if(syncing){again=true;return}
  syncing=true;setSyn('☁️ синхронизация…');
@@ -475,14 +480,14 @@ function mStat(m){const L=mTx(m),f=S.fin,inc=sumIf(L,t=>t.type==='inc'),exp=sumI
  return{L,inc,exp,sav,debtPaid,want,tSav,tDebt,live,lim:inc-tSav-tDebt,bal:inc-exp-sav}}
 function mBar(){return`<div class=datebar><button class=ib onclick="finM=mAdd(finM,-1);render()" aria-label="Предыдущий месяц">‹</button><div><b>${mName(finM).replace(/^./,c=>c.toUpperCase())}</b>${finM!==thisM()?`<div><button class=btn onclick="finM=thisM();render()">Этот месяц</button></div>`:''}</div><button class=ib onclick="finM=mAdd(finM,1);render()" aria-label="Следующий месяц">›</button></div>`}
 function sumCard(s){return`<div class=card><div class=mrow><span>Доход</span><b class=pos>+${money(s.inc)}</b></div><div class=mrow><span>Расход</span><b class=neg>−${money(s.exp)}</b></div><div class=mrow><span>Отложено себе</span><b style="color:var(--pri)">${money(s.sav)}</b></div><div class=mrow style="border-top:1px solid var(--line);margin-top:4px;padding-top:8px"><b>Остаток</b><b class="${s.bal<0?'neg':''}" style="font-size:18px">${s.bal<0?'−':''}${money(Math.abs(s.bal))}</b></div></div>`}
-function rMoney(){const n=S.shop.filter(x=>!x.done).length,T=[['shop','🛒 Покупки'+(n?' · '+n:'')],['ops','💸 Операции'],['stat','📊 Статистика'],['bab','🏛 Вавилон']];
- return`<div class=chips>${T.map(([k,t])=>`<button class="chip ${mTab===k?'on':''}" onclick="mTab='${k}';render();scrollTo(0,0)">${t}</button>`).join('')}</div>`+{shop:rShop,ops:rOps,stat:rStat,bab:rBab}[mTab]()}
+function rMoney(){const n=S.shop.filter(x=>!x.done).length,T=[['shop','🛒 Покупки'+(n?' · '+n:'')],['ops','💸 Операции'],['tbl','📋 Таблица'],['stat','📊 Статистика'],['bab','🏛 Вавилон']];
+ return`<div class=chips>${T.map(([k,t])=>`<button class="chip ${mTab===k?'on':''}" onclick="mTab='${k}';render();scrollTo(0,0)">${t}</button>`).join('')}</div>`+{shop:rShop,ops:rOps,tbl:rTbl,stat:rStat,bab:rBab}[mTab]()}
 
 /* --- Покупки --- */
 function rShop(){const P=S.shop.filter(x=>!x.done),need=P.filter(x=>!x.want),want=P.filter(x=>x.want),W=S.shop.filter(x=>x.done&&!x.tx&&!x.skip),
  H=S.shop.filter(x=>x.done&&(x.tx||x.skip)).sort((a,b)=>(b.dd||'').localeCompare(a.dd||'')||(b.c||0)-(a.c||0)),est=need.reduce((a,x)=>a+(+x.price||0),0);
  const row=x=>{const c=catOf('exp',x.cat);return`<div class=li><button class=ck onclick="shopDone('${x.id}')" aria-label="Куплено: ${esc(x.name)}"></button><div class=f onclick="editShop('${x.id}')"><b style="font-weight:600">${esc(x.name)}</b>${x.qty?` <span class=mut>· ${esc(x.qty)}</span>`:''}<div class=mut>${c.icon} ${esc(c.name)}${x.price?' · ≈ '+money(x.price):''}${x.by?' · '+ownerName(x.by):''}</div></div><button class=btn style="margin:0" onclick="editShop('${x.id}')" aria-label="Изменить">✏️</button></div>`};
- let h=`<div class=card><div class=addrow><input id=shN placeholder="Что нужно купить?" enterkeyhint=done autocomplete=off onkeydown="if(event.key==='Enter')shopAdd()"><button class="btn pri" onclick="shopAdd()">+ Добавить</button></div><div class=mut style="margin-top:6px">Несколько покупок сразу — через запятую: молоко, хлеб, яйца. Цену и количество можно указать через ✏️.</div></div>`;
+ let h=`<div class=card><div class=addrow><input id=shN placeholder="Что нужно купить?" enterkeyhint=done autocomplete=off onkeydown="if(event.key==='Enter')shopAdd()">${micBtn('shN','shopVoice')}<button class="btn pri" id=shAdd onclick="shopAdd()">+ Добавить</button></div><div class=mut style="margin-top:6px">Несколько покупок сразу — через запятую: молоко, хлеб, яйца.${SR?' Или нажмите 🎤 и продиктуйте список.':''} Цену и количество можно указать через ✏️.</div></div>`;
  if(W.length)h+=`<div class="card done"><div class=hrow><span class=ic>✅</span><b>Куплено — запишите расход</b></div>${W.map(x=>`<div class=li><div class=f><s>${esc(x.name)}</s>${x.price?` <span class=mut>≈ ${money(x.price)}</span>`:''}</div><button class=btn style="margin:0" onclick="shopUndo('${x.id}')">↩︎ Вернуть</button></div>`).join('')}<div class=row><button class="btn pri" onclick="shopPay()">💸 Записать расход</button><button class=btn onclick="shopSkip()">Без записи</button></div><div class=mut style="margin-top:6px">Одна сумма за весь чек — так быстрее, чем записывать каждую покупку.</div></div>`;
  h+=`<h3>Необходимое · ${need.length}${est?` <span class=mut style="font-weight:400">· примерно ${money(est)}</span>`:''}</h3>`;
  h+=need.length?`<div class=card>${need.map(row).join('')}</div>`:`<div class=note>${P.length||W.length||H.length?'Все необходимые покупки сделаны.':'Список пуст. Записывайте сюда всё, что нужно купить для дома, — оба телефона увидят один и тот же список, а после покупки расход попадёт в статистику.'}</div>`;
@@ -514,8 +519,8 @@ function txRow(t){const c=t.type==='sav'?{icon:'💰',name:(t.dir||1)<0?'Взя�
  const cls=t.type==='inc'?'pos':t.type==='exp'?'neg':'',sg=t.type==='inc'?'+':t.type==='exp'?'−':(t.dir||1)<0?'−':'';
  return`<div class=li onclick="editTx('${t.id}')" style="cursor:pointer"><span class=ic>${c.icon}</span><div class=f><b style="font-weight:600">${esc(c.name)}</b>${t.want?' <span class=pill>желание</span>':''}<div class=mut>${[esc(t.note||''),who].filter(Boolean).join(' · ')}</div></div><b class="${cls}" style="white-space:nowrap${t.type==='sav'?';color:var(--pri)':''}">${sg}${money(t.amt)}</b></div>`}
 function rOps(){const s=mStat(finM);
- let h=mBar()+`<div class=tri><button class="btn red" onclick="editTx(null,{type:'exp'})">− Расход</button><button class="btn g" onclick="editTx(null,{type:'inc'})">+ Доход</button><button class="btn p" onclick="saveNow()">💰 Себе</button></div>`+sumCard(s);
- if(!s.L.length)return h+`<div class=note>За этот месяц записей нет. Записывайте каждый доход и каждый расход — через неделю уже будет видно, на что уходят деньги.</div>`;
+ let h=mBar()+`<div class=tri><button class="btn red" onclick="editTx(null,{type:'exp'})">− Расход</button><button class="btn g" onclick="editTx(null,{type:'inc'})">+ Доход</button><button class="btn p" onclick="saveNow()">💰 Себе</button></div>`+quickCard()+sumCard(s);
+ if(!s.L.length)return h+`<div class=note>За этот месяц записей нет. Записывайте каждый доход и каждый расход — голосом или кнопками. Через неделю уже будет видно, на что уходят деньги.</div>`;
  const D={};s.L.forEach(t=>(D[t.d]??=[]).push(t));
  for(const d of Object.keys(D).sort().reverse()){const day=sumIf(D[d],t=>t.type==='exp');h+=`<h3>${fmtD(d)}${day?` <span class=mut style="font-weight:400">· расход ${money(day)}</span>`:''}</h3><div class=card>${D[d].sort((a,b)=>(b.c||0)-(a.c||0)).map(txRow).join('')}</div>`}
  return h}
@@ -600,6 +605,101 @@ function editCats(type){const L=S.fin[type];
   if(!out.length){alert('Нужна хотя бы одна строка');return false}S.fin[type]=out;touch('fin')})}
 function finBit(){const P=S.shop.filter(x=>!x.done&&!x.want),s=mStat(thisM());
  return`<div class=card><div class=hrow><span class=ic>💰</span><b>Деньги семьи</b><button class=btn style="margin:0" onclick="mTab='${P.length?'shop':'bab'}';finM=thisM();go('money')">Открыть</button></div>${P.length?`<div style="margin-top:8px">🛒 Нужно купить: <b>${P.length}</b> <span class=mut>— ${esc(P.slice(0,4).map(x=>x.name).join(', '))}${P.length>4?'…':''}</span></div>`:''}${s.inc?`<div class=mut style="margin-top:6px">Себе в этом месяце (${S.fin.save}%): <b style="color:var(--ink)">${money(s.sav)}</b> из ${money(s.tSav)}</div><div class=bar><i style="width:${Math.min(100,pct(s.sav,s.tSav))}%"></i></div>`:`<div class=mut style="margin-top:6px">Запишите доход за месяц — приложение посчитает ваши ${S.fin.save}% «себе» и лимит на жизнь.</div>`}</div>`}
+
+/* --- Быстрый ввод голосом или текстом: «такси 25 тысяч, продукты 180 000» → записи, разложенные по категориям ---
+   Микрофон работает через распознавание речи браузера; где его нет — диктуют через микрофон клавиатуры в то же поле.
+   Категория подбирается по словам; если её поправили при проверке, приложение запоминает слово (S.fin.learn). */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+const MICHELP='Не получилось включить микрофон. Разрешите приложению доступ к микрофону — или нажмите на микрофон на клавиатуре телефона и продиктуйте прямо в поле ввода.';
+let rec=null,qText='';
+const micBtn=(id,cb)=>SR?`<button class=mic onclick="mic('${id}',this,${cb})" aria-label="Диктовать голосом">🎤</button>`:'';
+function mic(id,btn,cb){if(rec){rec.stop();return}const el=document.getElementById(id),base=el.value.trim()?el.value.trim()+', ':'';let got='';
+ try{rec=new SR()}catch(e){rec=null;return alert(MICHELP)}
+ rec.lang='ru-RU';rec.interimResults=true;rec.continuous=false;btn.classList.add('rec');
+ rec.onresult=e=>{got='';for(const r of e.results)got+=r[0].transcript;el.value=base+got;if(id==='qIn')qText=el.value};
+ rec.onerror=e=>{if(e.error!=='no-speech'&&e.error!=='aborted')alert(MICHELP)};
+ rec.onend=()=>{rec=null;document.querySelectorAll('.mic.rec').forEach(b=>b.classList.remove('rec'));if(got.trim()&&cb)cb()};
+ try{rec.start()}catch(e){rec=null;btn.classList.remove('rec');alert(MICHELP)}}
+function toast(msg){const t=document.createElement('div');t.className='toast';t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),2600)}
+
+const NW={ноль:0,один:1,одна:1,одну:1,два:2,две:2,три:3,четыре:4,пять:5,шесть:6,семь:7,восемь:8,девять:9,десять:10,одиннадцать:11,двенадцать:12,тринадцать:13,четырнадцать:14,пятнадцать:15,шестнадцать:16,семнадцать:17,восемнадцать:18,девятнадцать:19,двадцать:20,тридцать:30,сорок:40,пятьдесят:50,шестьдесят:60,семьдесят:70,восемьдесят:80,девяносто:90,сто:100,двести:200,триста:300,четыреста:400,пятьсот:500,шестьсот:600,семьсот:700,восемьсот:800,девятьсот:900,пол:.5,полтора:1.5,полторы:1.5};
+const multOf=w=>/^(тыс|тыщ|ming)/.test(w)?1e3:/^(млн|миллион|лям|mln|million)/.test(w)?1e6:0;
+function numOf(s){s=s.replace(/\s/g,'');if(/^\d{1,3}([.,]\d{3})+$/.test(s))return+s.replace(/[.,]/g,'');return parseFloat(s.replace(',','.'))||0}
+function wordsNum(ws){let total=0,cur=0,mu=0;for(const w of ws){const k=multOf(w);if(k){total+=(cur||1)*k;cur=0;mu=k}else cur+=NW[w]}return mu?total+cur:0}
+const CURW=/^(сум|сума|сумов|сўм|сом|сомов|so'?m|рубл[а-я]*|руб|доллар[а-я]*|бакс[а-я]*|usd|uzs)$/;
+const FILL=/^(я|мы|сегодня|потратил[а-я]*|истратил[а-я]*|купил[а-я]*|заплатил[а-я]*|оплатил[а-я]*|отдал[а-я]*|расход[а-я]*|ушло|стоил[а-я]*|получил[а-я]*|пришл[а-я]*|поступил[а-я]*|отложил[а-я]*|на|за|и|еще|плюс|потом|это|там|было)$/;
+function segItems(seg,minAmt){const re=/(\d+(?: \d{3}(?!\d))*(?:[.,]\d+)*)(?:(к|k)(?![a-zа-я])|\s*(тыс[а-я]*\.?|тыщ[а-я]*|млн\.?|миллион[а-я]*|лям[а-я]*|ming|mln|million)(?![a-zа-я]))?|[a-zа-яўқғҳ'’ʻ-]+/g,tk=[];let m;
+ while((m=re.exec(seg))){if(m[1]!==undefined){const b=numOf(m[1]),mu=m[2]?1e3:m[3]?multOf(m[3]):0;tk.push(mu||b>=minAmt?{n:b*(mu||1),mu}:{w:m[1]})}else tk.push(m[0]==='полмиллиона'?{n:5e5,mu:1}:{w:m[0]})}
+ const isNum=t=>t&&t.w!==undefined&&(Object.hasOwn(NW,t.w)||multOf(t.w)>0),t2=[];
+ for(let i=0;i<tk.length;i++){if(isNum(tk[i])){let j=i;const ws=[];while(isNum(tk[j]))ws.push(tk[j++].w);const v=wordsNum(ws);if(v){t2.push({n:v,mu:1});i=j-1;continue}}t2.push(tk[i])}
+ const t3=[];for(const t of t2){const p=t3[t3.length-1];if(t.n!==undefined&&p&&p.n!==undefined&&p.mu>1&&t.n<p.mu)p.n+=t.n;else t3.push({...t})}
+ const items=[];if(!t3.some(t=>t.n!==undefined)){const ws=t3.map(t=>t.w);return ws.length?[{ws,amt:0}]:[]}
+ if(t3[0].n!==undefined&&t3.length>1){let cur;for(const t of t3){if(t.n!==undefined){cur={ws:[],amt:t.n};items.push(cur)}else cur.ws.push(t.w)}}
+ else{let buf=[];for(const t of t3){if(t.n!==undefined){items.push({ws:buf,amt:t.n});buf=[]}else buf.push(t.w)}if(buf.length)items[items.length-1].ws.push(...buf)}
+ return items}
+const KW={exp:[['debt',['долг','кредит','рассрочк','ипотек','займ']],['sadaqa',['садак','закят','закат','милостын','мечет','благотвор','пожертв','ифтар','курбан','фитр']],
+ ['health',['аптек','лекарств','таблет','врач','доктор','клиник','анализ','стоматолог','зуб','больниц','витамин','узи','поликлиник']],
+ ['trans',['такси','яндекс','yandex','бензин','метан','пропан','заправк','автобус','метро','проезд','парковк','автомойк','мойк','запчаст','машин','шин','штраф','страховк']],
+ ['kids',['дет','ребен','дочк','дочер','садик','игрушк','памперс','подгузник','школ','кружок','кружк']],
+ ['edu',['курс','учеб','книг','обучен','универ','репетитор','урок','тренинг']],
+ ['net',['интернет','связь','телефон','мобильн','тариф','билайн','beeline','ucell','юселл','мобиуз','mobiuz','uzmobile','подписк','вайфай']],
+ ['cloth',['одежд','обув','куртк','плать','брюк','рубашк','кроссовк','футболк','пальто','носк','костюм']],
+ ['home',['коммунал','свет','электр','газ$','газа$','газу$','аренд','квартир','ремонт','мебел','посуд','хозтовар','бытов','порошок','уборк','мусор','домофон','лампочк']],
+ ['gift',['подарок','подарк','родствен','родител','мам','пап','гост','свадьб','той$','тою$','юбилей']],
+ ['fun',['кафе','ресторан','обед','ужин','завтрак','кофе','кино','отдых','парк','развлеч','плов','шашлык','пицц','бургер','самс','чайхан']],
+ ['food',['продукт','магазин','базар','рынок','корзинк','korzinka','макро','makro','хавас','havas','мяс','хлеб','лепешк','молок','овощ','фрукт','рис$','риса$','масл','яйц','сахар','чай','еда$','еду$','еды$','куриц','сыр','картош','лук$','лука$','вода$','воду$','воды$','мука$','муку$','муки$','бозор','фарш','колбас','помидор','огурц','сметан','кефир','творог']]],
+ inc:[['salary',['зарплат','аванс','оклад','преми']],['side',['подработ','шабашк','фриланс']],['biz',['бизнес','клиент','фирм','заказ','контракт','сделк','оплат','прибыл']],['igift',['подар']]]};
+const normW=s=>s.toLowerCase().replace(/ё/g,'е').split(/[^a-zа-яўқғҳ0-9]+/).filter(Boolean);
+function autoCat(type,note){const L=S.fin[type]||[],has=id=>L.some(c=>c.id===id),ws=normW(note),lr=S.fin.learn||{};
+ for(const w of ws){const id=lr[type[0]+':'+w];if(id&&has(id))return id}
+ for(const c of L){if(normW(c.name).filter(x=>x.length>3).some(x=>{const st=x.slice(0,Math.max(4,x.length-2));return ws.some(w=>w.startsWith(st))}))return c.id}
+ for(const[id,st]of KW[type])if(has(id)&&st.some(s=>ws.some(w=>s.endsWith('$')?w===s.slice(0,-1):w.startsWith(s))))return id;
+ return(L.find(c=>c.id==='other'||c.id==='iother')||L[L.length-1]||{}).id||''}
+function parseMoney(text){let s=(' '+text+' ').toLowerCase().replace(/ё/g,'е').replace(/ /g,' '),d=today();const yd=/(^|[^а-я])вчера(?![а-я])/;
+ if(yd.test(s)){d=add(d,-1);s=s.replace(yd,'$1 ')}
+ s=s.replace(/(\d),(?=\d{3}(?!\d))/g,'$1').replace(/(\d),(?=\d{1,2}(?!\d))/g,'$1.');
+ const minAmt=/сум|sum|so.?m|uzs|сўм/i.test(S.fin.cur||'')?100:1,items=[];
+ for(const seg of s.split(/[,;\n]+/))for(const it of segItems(seg,minAmt)){
+  const type=it.ws.some(w=>/^(зарплат|аванс|получил|получен|доход|прибыл|заработ|гонорар|преми|поступил|пришл)/.test(w))?'inc':it.ws.some(w=>/^(отлож|накопл|копилк)/.test(w))?'sav':'exp';
+  let ws=it.ws.filter(w=>!CURW.test(w));while(ws.length&&FILL.test(ws[0]))ws.shift();while(ws.length&&FILL.test(ws[ws.length-1]))ws.pop();
+  const note=ws.join(' ').replace(/^./,c=>c.toUpperCase());if(!note&&!it.amt)continue;
+  items.push({note,amt:Math.round(it.amt),sel:type==='sav'?'sav':type+':'+autoCat(type,note)})}
+ return{d,items}}
+function quickCard(){return`<div class=card><div class=hrow><span class=ic>🎤</span><b>Быстрый ввод</b></div><div class=addrow style="margin-top:8px"><input id=qIn value="${esc(qText)}" placeholder="такси 25 тысяч, обед 60 000" autocomplete=off enterkeyhint=go oninput="qText=this.value" onkeydown="if(event.key==='Enter')quickParse()">${micBtn('qIn','quickParse')}<button class="btn pri" onclick="quickParse()" aria-label="Разобрать и проверить">➜</button></div><div class=mut style="margin-top:6px">Скажите или напишите, что и сколько. Несколько записей подряд — можно одной фразой. По категориям разложу сам; перед сохранением покажу, можно поправить.${SR?'':' Чтобы диктовать, нажмите на микрофон на клавиатуре телефона.'}</div></div>`}
+function quickParse(){const inp=document.getElementById('qIn');if(inp){qText=inp.value;inp.blur()}const r=parseMoney(qText);
+ if(!r.items.length){alert('Не понял запись. Скажите или напишите, что и сколько — например: «такси 25 тысяч, продукты 180 000».');return}
+ const opt=sel=>`<optgroup label="Расход">${S.fin.exp.map(c=>`<option value="exp:${esc(c.id)}" ${sel==='exp:'+c.id?'selected':''}>${c.icon} ${esc(c.name)}</option>`).join('')}</optgroup><optgroup label="Доход">${S.fin.inc.map(c=>`<option value="inc:${esc(c.id)}" ${sel==='inc:'+c.id?'selected':''}>${c.icon} ${esc(c.name)}</option>`).join('')}</optgroup><option value="sav" ${sel==='sav'?'selected':''}>💰 Отложить себе</option>`;
+ sheet('Проверьте записи',`<div class=mut>Поправьте название, сумму или категорию, если что-то не так. Лишнюю строку можно очистить — сотрите в ней и название, и сумму.</div>${r.items.map(x=>`<div class=qr data-auto="${esc(x.sel)}"><div class=addrow><input class=qn value="${esc(x.note)}" placeholder="На что" aria-label="На что"><input class=qa inputmode=numeric autocomplete=off value="${x.amt?fmtNum(x.amt):''}" placeholder="сумма" oninput="fmtAmt(this)" aria-label="Сумма, ${curN()}"></div><select class=qc aria-label="Категория">${opt(x.sel)}</select></div>`).join('')}
+ <div class=row><label>Дата<input type=date name=d value="${r.d}"></label><label>Кто<select name=by>${adults().map(m=>`<option value="${m.id}" ${m.id===ME?'selected':''}>${esc(shortName(m))}</option>`).join('')}</select></label></div>`,
+ el=>{const rows=[...el.querySelectorAll('.qr')].map(q=>({note:q.querySelector('.qn').value.trim(),amt:amtOf(q.querySelector('.qa').value),sel:q.querySelector('.qc').value,auto:q.dataset.auto})).filter(x=>x.note||x.amt);
+  if(!rows.length){alert('Нет ни одной записи');return false}if(rows.some(x=>!x.amt)){alert('Укажите сумму в каждой строке — или очистите лишнюю строку');return false}
+  const d=fv(el,'d')||today(),by=fv(el,'by')||ME;let inc=0;S.fin.learn??={};
+  rows.forEach((x,i)=>{const[ty,cat]=x.sel==='sav'?['sav','']:x.sel.split(':'),t={id:uid(),d,type:ty,amt:x.amt,cat:cat||'',note:x.note,by,c:Date.now()+i};if(ty==='sav')t.dir=1;S.txs.push(t);touch('tx|'+t.id);if(ty==='inc')inc+=x.amt;
+   if(ty!=='sav'&&x.sel!==x.auto){const w=normW(x.note).find(v=>v.length>2&&!/^\d+$/.test(v));if(w&&Object.keys(S.fin.learn).length<400){S.fin.learn[ty[0]+':'+w]=cat;touch('fin')}}});
+  qText='';finM=d.slice(0,7);const n=rows.length;setTimeout(()=>{if(inc&&S.fin.save>0)payFirst({amt:inc,d});else toast('✓ Записано: '+n)},120)})}
+function shopVoice(){const el=document.getElementById('shN');if(!el)return;const parts=[];
+ el.value.toLowerCase().replace(/^\s*(надо|нужно)?\s*(купить|купи|добавь|добавить|запиши|записать)\s+/,'').split(/[,;\n]+|\s+и\s+/).map(s=>s.trim()).filter(Boolean).forEach(seg=>{const w=seg.split(/\s+/);if(w.length>=3&&!/\d/.test(seg))parts.push(...w);else parts.push(seg)});
+ el.value=parts.join(', ');el.focus()}
+
+/* --- Таблица расходов --- */
+let tbF='exp';
+function finTable(s,inter){const all=tbF==='all',L=s.L.filter(t=>all||t.type===tbF).sort((a,b)=>a.d.localeCompare(b.d)||(a.c||0)-(b.c||0));if(!L.length)return'';let tot=0;
+ const rows=L.map((t,i)=>{const c=t.type==='sav'?{icon:'💰',name:(t.dir||1)<0?'Взято из накоплений':'Отложено себе'}:catOf(t.type,t.cat),sg=!all?'':t.type==='inc'?'+':t.type==='exp'||sgn(t)<0?'−':'';tot+=t.amt;
+  return`<tr ${inter?`onclick="editTx('${t.id}')" style="cursor:pointer"`:''}><td>${i+1}</td><td>${fmtS(t.d)}</td><td class=l>${c.icon} ${esc(c.name)}</td><td class=l>${esc(t.note||'')}</td><td>${t.by?ownerName(t.by):''}</td><td class=r>${sg}${fmtNum(t.amt)}</td></tr>`}).join('');
+ const foot=all?[['Доход',s.inc],['Расход',s.exp],['Отложено себе',s.sav],['Остаток',s.bal]].map(([n,v])=>`<tr class=tot><td colspan=5 class=l>${n}</td><td class=r>${v<0?'−':''}${fmtNum(Math.abs(v))}</td></tr>`).join(''):`<tr class=tot><td colspan=5 class=l>Итого</td><td class=r>${fmtNum(tot)}</td></tr>`;
+ return`<table class=grid style="width:100%"><thead><tr><th>№</th><th>Дата</th><th class=l>Категория</th><th class=l>На что</th><th>Кто</th><th>Сумма</th></tr></thead><tbody>${rows}${foot}</tbody></table>`}
+function pivotTable(){const M=Array.from({length:6},(_,i)=>mAdd(finM,i-5)),G={},T=M.map(()=>0),sum=a=>a.reduce((x,y)=>x+y,0);
+ M.forEach((m,i)=>mTx(m).forEach(t=>{if(t.type!=='exp')return;(G[t.cat]??=M.map(()=>0))[i]+=t.amt;T[i]+=t.amt}));
+ const ids=Object.keys(G).sort((a,b)=>sum(G[b])-sum(G[a]));if(!ids.length)return'';
+ return`<table class=grid style="width:100%"><thead><tr><th class=l>Категория</th>${M.map(m=>`<th>${mShort(m)}</th>`).join('')}<th>Итого</th></tr></thead><tbody>${ids.map(id=>{const c=catOf('exp',id);return`<tr><td class=l style="white-space:nowrap">${c.icon} ${esc(c.name)}</td>${G[id].map(v=>`<td class=r>${v?fmtNum(v):'·'}</td>`).join('')}<td class=r><b>${fmtNum(sum(G[id]))}</b></td></tr>`}).join('')}<tr class=tot><td class=l>Всего</td>${T.map(v=>`<td class=r>${v?fmtNum(v):'·'}</td>`).join('')}<td class=r>${fmtNum(sum(T))}</td></tr></tbody></table>`}
+const TBN={exp:'Расходы',inc:'Доходы',all:'Все записи'};
+function rTbl(){const s=mStat(finM),tb=finTable(s,true),pv=pivotTable();
+ return mBar()+`<div class=chips>${Object.entries(TBN).map(([k,n])=>`<button class="chip ${tbF===k?'on':''}" onclick="tbF='${k}';render()">${n}</button>`).join('')}</div><div class=row><button class="btn pri" onclick="printFin()">🖨 Печать / PDF</button><button class=btn onclick="finCSV()">📊 Excel</button></div>
+ <h3>${TBN[tbF]} · ${mName(finM)}, ${curN()}</h3>${tb?`<div class=scroll>${tb}</div><div class=mut style="margin-top:6px">Нажмите на строку, чтобы изменить запись.</div>`:'<div class=note>За этот месяц таких записей нет. Добавьте их голосом или кнопками в разделе «Операции».</div>'}
+ ${pv?`<h3>Расходы по категориям за полгода, ${curN()}</h3><div class=scroll>${pv}</div>`:''}`}
+function printFin(){const s=mStat(finM),tb=finTable(s,false),pv=pivotTable();if(!tb&&!pv)return alert('Пока нечего печатать');
+ document.getElementById('print').innerHTML=`<section class=pg><h2>${TBN[tbF]} · ${mName(finM)}</h2><div class=meta>Семья · суммы в ${curN()}</div>${tb}${pv?`<h2 style="margin-top:6mm">Расходы по категориям за полгода</h2>${pv}`:''}</section>`;
+ setTimeout(()=>window.print(),50)}
 
 /* ---------- Сегодня ---------- */
 function chips(){return`<div class=chips>${S.members.map(m=>`<button class="chip ${m.id===curM()?.id?'on':''}" onclick="selM('${m.id}')">${esc(shortName(m))} <small>${chipStat(m.id)}</small></button>`).join('')}</div>`}
